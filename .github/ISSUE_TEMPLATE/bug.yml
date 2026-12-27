@@ -1,0 +1,25 @@
+name: خلل
+description: الإبلاغ عن خلل قابل لإعادة الإنتاج
+title: "[Bug] "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: خطوات إعادة الإنتاج
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: المتوقع والفعلي
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: البيئة/الإصدار
+  - type: textarea
+    id: security
+    attributes:
+      label: هل يتضمن بيانات حساسة أو صلاحيات؟

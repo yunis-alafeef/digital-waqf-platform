@@ -1,0 +1,30 @@
+name: ميزة
+description: طلب ميزة مرتبطة بمتطلبات المنصة
+title: "[Feature] "
+labels: ["type:feature"]
+body:
+  - type: input
+    id: requirement
+    attributes:
+      label: المتطلب
+      placeholder: FR-02
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: قصة المستخدم
+      placeholder: بصفتي ... أريد ... حتى ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: معايير القبول
+      placeholder: Given / When / Then
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: ملاحظات الأمن والتصميم
