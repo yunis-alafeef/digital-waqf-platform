@@ -1,0 +1,9 @@
+{
+  "name": "@waqf/db",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "db:types": "supabase gen types typescript --linked > src/database.types.ts" },
+  "dependencies": { "@supabase/supabase-js": "^2.50.0" },
+  "devDependencies": { "supabase": "^2.34.3" }
+}

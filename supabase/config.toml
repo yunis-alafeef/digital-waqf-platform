@@ -1,0 +1,17 @@
+project_id = "kaynqqlpwvkcvscdfynz"
+
+[db]
+major_version = 17
+
+[api]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+[storage]
+enabled = true
+
+[analytics]
+enabled = false
