@@ -1,11 +1,10 @@
 # مهارات المشروع
 
-كل مجلد هنا يصف مهارة عملية للوكيل أو عضو الفريق: متى تستخدم، ما المدخلات، ما المخرجات، وما بوابة الجودة. لا تُستخدم المهارة لإلغاء متطلبات `docs/`؛ بل لتطبيقها بصورة متكررة.
+هذه مهارات عملية للفريق والوكيل، وتوضح متى تستخدم وما مخرجاتها وبوابات الجودة المرتبطة بها.
 
-## المهارات
+## المهارات المتاحة
 
-- [design-system](design-system/SKILL.md) — بناء واجهات RTL متسقة وفق `DESIGN.md`.
-- [secure-api](secure-api/SKILL.md) — تصميم endpoint آمن بصلاحيات وتدقيق واختبارات.
-- [postgis-survey](postgis-survey/SKILL.md) — التعامل مع النقاط والمضلعات والمساحات.
+- [secure-api](secure-api/SKILL.md) — تصميم نقاط API آمنة مع الصلاحيات والتدقيق والاختبارات.
+- [postgis-survey](postgis-survey/SKILL.md) — التعامل مع النقاط والمضلعات والمساحات والرفع الميداني.
 - [document-ocr](document-ocr/SKILL.md) — رفع الوثائق وOCR والمراجعة والبصمة.
-- [financial-workflow](financial-workflow/SKILL.md) — الفوترة والتحصيل والاستحقاق والصرف بدقة.
+- [financial-workflow](financial-workflow/SKILL.md) — الفوترة والتحصيل والاستحقاق والصرف.
