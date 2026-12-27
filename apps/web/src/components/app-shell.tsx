@@ -15,6 +15,8 @@ const navigation = [
 ];
 
 const administration = [
+  { href: "/dashboard/beneficiaries", label: "الشروط والمستفيدون", icon: "◇" },
+  { href: "/dashboard/audit", label: "سجل التدقيق", icon: "◌" },
   { href: "/dashboard/users", label: "المستخدمون والصلاحيات", icon: "♙" },
   { href: "/dashboard/settings", label: "إعدادات المنصة", icon: "⚙" },
 ];

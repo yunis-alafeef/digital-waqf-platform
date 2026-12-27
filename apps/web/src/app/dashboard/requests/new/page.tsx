@@ -1,0 +1,10 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { FormActions, FormField, FormSection, PageHeader } from "@/components/workspace-ui";
+
+export default function NewRequestPage() {
+  const [saved, setSaved] = useState(false);
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSaved(true); }
+  return <><PageHeader eyebrow="الخدمات الإلكترونية / طلب جديد" title="تقديم طلب إلكتروني" description="اختر نوع الخدمة وأدخل البيانات الداعمة. سيصدر النظام رقمًا مرجعيًا تستطيع استخدامه لمتابعة الطلب." /><form className="form-page" onSubmit={submit}><FormSection title="نوع الخدمة والمرجع" description="اختر النوع الأقرب للطلب حتى يوجه إلى الموظف المختص."><div className="form-grid"><FormField label="نوع الطلب"><select required defaultValue=""><option value="" disabled>اختر نوع الخدمة</option><option>طلب استئجار</option><option>بلاغ تعدٍّ</option><option>طلب صيانة</option><option>إثبات استحقاق</option><option>استفسار</option></select></FormField><FormField label="الأصل المرتبط"><select defaultValue=""><option value="">لا يوجد أصل محدد</option><option>مبنى النور التجاري</option><option>أرض السائلة الزراعية</option></select></FormField><FormField label="عنوان الطلب" wide><input required placeholder="اكتب عنوانًا مختصرًا وواضحًا للطلب" /></FormField><FormField label="تفاصيل الطلب" wide><textarea required placeholder="اشرح الطلب والوقائع والمعلومات التي يحتاجها الموظف لمعالجته..." /></FormField></div></FormSection><FormSection title="المرفقات الداعمة" description="يمكنك إرفاق صور أو وثائق تثبت الطلب. لا ترفع وثائق لا ترتبط مباشرة بالمعالجة."><label className="upload-zone compact"><input type="file" multiple /><span className="upload-icon">＋</span><strong>إضافة مرفق أو صورة</strong><small>PDF، JPG، PNG — الحد الأقصى لكل ملف 10MB</small></label></FormSection>{saved && <div className="form-success" role="status">✓ تم استلام الطلب. رقمك المرجعي: REQ-1049. ستصلك التحديثات من صفحة الطلبات.</div>}<FormActions submit="إرسال الطلب وإصدار الرقم المرجعي" /></form></>;
+}

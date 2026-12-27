@@ -23,3 +23,15 @@ export function EmptyState({ title, description, action }: { title: string; desc
 export function SectionTitle({ title, action }: { title: string; action?: string }) {
   return <div className="section-title"><h2>{title}</h2>{action && <Link href="#" className="text-link">{action} ←</Link>}</div>;
 }
+
+export function FormSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return <section className="form-section"><div className="form-section-heading"><h2>{title}</h2>{description && <p>{description}</p>}</div><div className="form-section-body">{children}</div></section>;
+}
+
+export function FormField({ label, hint, error, wide = false, children }: { label: string; hint?: string; error?: string; wide?: boolean; children: React.ReactNode }) {
+  return <label className={`form-field${wide ? " wide" : ""}`}><span>{label}</span>{children}{error ? <small className="field-error">{error}</small> : hint ? <small className="field-hint">{hint}</small> : null}</label>;
+}
+
+export function FormActions({ back = "/dashboard", submit = "حفظ البيانات", submitting = false }: { back?: string; submit?: string; submitting?: boolean }) {
+  return <div className="form-actions"><Link className="secondary-action" href={back}>إلغاء</Link><button className="primary-action" type="submit" disabled={submitting}>{submitting ? "جارٍ الحفظ..." : submit}</button></div>;
+}
