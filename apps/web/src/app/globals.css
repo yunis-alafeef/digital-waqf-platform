@@ -106,3 +106,34 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width:0
 .loading-line, .loading-cards span, .loading-panels span { min-height:78px; border-radius:11px; background:linear-gradient(90deg,#e8eeeb,#f8faf9,#e8eeeb); background-size:200% 100%; animation:loading-shimmer 1.2s infinite; }
 .loading-line { width:42%; min-height:34px; } .loading-cards, .loading-panels { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; } .loading-panels { grid-template-columns:1.65fr 1fr; } .loading-panels span { min-height:260px; }
 @keyframes loading-shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
+
+/* Shared readability and motion scale */
+:root { --ui-scale:1.08; }
+body { font-size:16px; }
+.page-content { padding-top:44px; }
+.page-header h1 { font-size:clamp(2rem, 3vw, 2.75rem); }
+.page-description { font-size:.98rem; line-height:1.95; }
+.page-eyebrow { font-size:.82rem; }
+.nav-item { min-height:49px; font-size:.94rem; gap:13px; }
+.nav-label { font-size:.76rem; }
+.topbar-date, .breadcrumb { font-size:.82rem; }
+.stat-card { min-height:134px; padding:22px; }
+.stat-body > span { font-size:.84rem; }
+.stat-body strong { font-size:1.85rem; }
+.stat-body small { font-size:.76rem; }
+.section-title h2 { font-size:1.14rem; }
+.text-link { font-size:.82rem; }
+th { font-size:.76rem; padding:16px 12px; }
+td { font-size:.84rem; padding:17px 12px; }
+td strong { font-size:.88rem; }
+td small { font-size:.7rem; }
+.form-field, .modal-field { font-size:.84rem; }
+.form-field input, .form-field select, .form-field textarea, .modal-field input, .modal-field select, .modal-field textarea { min-height:50px; font-size:.84rem; }
+.form-section-heading h2 { font-size:1.16rem; }
+.form-section-heading p, .field-hint { font-size:.76rem; }
+.primary-action, .secondary-action { min-height:46px; font-size:.84rem; transition:transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease; }
+.primary-action:hover, .secondary-action:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(20,92,74,.12); }
+.panel, .stat-card, .request-card, .form-section { transition:box-shadow .2s ease, border-color .2s ease, transform .2s ease; }
+.panel:hover, .stat-card:hover { border-color:#c8d9d1; box-shadow:0 12px 28px rgba(18,34,31,.06); }
+.nav-item, button, a, input, select, textarea { transition:color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+@media (max-width:700px) { .page-content { padding:32px 18px 48px; } .page-header h1 { font-size:2rem; } .page-description { font-size:.9rem; } .nav-item { min-height:52px; font-size:1rem; } .stats-grid { gap:12px; } }

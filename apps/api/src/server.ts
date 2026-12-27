@@ -6,6 +6,7 @@ import { env } from "./env.js";
 import { healthRouter } from "./routes/health.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { waqfsRouter } from "./routes/waqfs.js";
+import { resourcesRouter } from "./routes/resources.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -15,6 +16,7 @@ app.use((request, response, next) => { response.setHeader("X-Request-Id", reques
 app.use("/api/v1", healthRouter);
 app.use("/api/v1", dashboardRouter);
 app.use("/api/v1", waqfsRouter);
+app.use("/api/v1", resourcesRouter);
 app.use((_request, response) => response.status(404).json({ code: "NOT_FOUND", message: "المسار غير موجود" }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => { console.error(error); response.status(500).json({ code: "INTERNAL_ERROR", message: "حدث خطأ غير متوقع" }); });
 
