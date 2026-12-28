@@ -1,10 +1,58 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { FormActions, FormField, FormSection, PageHeader } from "@/components/workspace-ui";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { PropertyFields, emptyProperty, propertyPayload, type PropertyValues } from "@/components/forms/property-fields";
+import { useOverlay } from "@/components/overlay";
+import { Alert, Button, Card, PageHeader, Tabs } from "@/components/ui";
+import { WaqfMap } from "@/components/waqf-map";
+import { put, post } from "@/lib/api";
 
-export default function NewPropertyPage() {
-  const [saved, setSaved] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSaved(true); }
-  return <><PageHeader eyebrow="الممتلكات والحصر / أصل جديد" title="إضافة أصل وقفي" description="سجل الأصل واربطه بالوقف، ثم أضف الإحداثيات وحدود القطعة من خلال بيانات الرفع الميداني." /><form className="form-page" onSubmit={submit}><FormSection title="بيانات الأصل" description="لا يمكن حفظ أصل دون وقف مرتبط ورمز حصر فريد."><div className="form-grid"><FormField label="الوقف المرتبط"><select required defaultValue=""><option value="" disabled>اختر الوقف</option><option>وقف النور التعليمي</option><option>وقف آل الحكيمي</option><option>وقف بئر الرحمة</option></select></FormField><FormField label="رمز الحصر العقاري"><input required placeholder="مثال: PR-00183" dir="ltr" /></FormField><FormField label="نوع الأصل"><select required defaultValue=""><option value="" disabled>اختر نوع الأصل</option><option>أرض</option><option>مبنى سكني</option><option>محل تجاري</option><option>مزرعة</option><option>مرفق تعليمي</option></select></FormField><FormField label="الحالة التشغيلية"><select defaultValue="شاغر"><option>شاغر</option><option>مؤجر</option><option>تحت الصيانة</option></select></FormField><FormField label="العنوان"><input required placeholder="الحي والشارع والمعلم القريب" /></FormField><FormField label="المساحة بالمتر المربع"><input type="number" min="0" step="0.01" placeholder="0.00" /></FormField><FormField label="القيمة التقديرية"><input type="number" min="0" step="0.01" placeholder="بالريال اليمني" /></FormField></div></FormSection><FormSection title="الحصر الجغرافي" description="يمكن استكمال الرسم من شاشة الخريطة بعد حفظ بيانات الأصل."><div className="survey-card"><div className="survey-icon">⌖</div><div><strong>لم تتم إضافة حدود جغرافية بعد</strong><p>احفظ الأصل أولًا، ثم افتح الخريطة لتحديد النقطة ورسم المضلع وحساب المساحة آليًا عبر PostGIS.</p></div><span className="status-badge warning"><i /> يحتاج مسحًا</span></div><div className="form-grid"><FormField label="خط العرض" hint="WGS84"><input inputMode="decimal" placeholder="13.5795" dir="ltr" /></FormField><FormField label="خط الطول" hint="WGS84"><input inputMode="decimal" placeholder="44.0209" dir="ltr" /></FormField></div></FormSection>{saved && <div className="form-success" role="status">✓ تم حفظ الأصل كمسودة. يمكنك الآن فتح أداة الحصر الجغرافي.</div>}<FormActions submit="حفظ الأصل وفتح الحصر" /></form></>;
+import { useForm } from "@/lib/hooks";
+import { invalidateLookups, useLookups } from "@/lib/lookups";
+
+function NewProperty() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { toast } = useOverlay();
+  const lookups = useLookups();
+  const form = useForm<PropertyValues>({ ...emptyProperty, waqf_id: params.get("waqf_id") ?? "" });
+  const [mode, setMode] = useState<"point" | "polygon">("point");
+  const [point, setPoint] = useState<[number, number] | null>(null);
+  const [ring, setRing] = useState<[number, number][]>([]);
+
+  const submit = () => form.submit(async (v) => {
+    const { data } = await post<{ data: { property_id: number; property_code: string } }>("/properties", { ...propertyPayload(v), latitude: point?.[0] ?? null, longitude: point?.[1] ?? null });
+    if (ring.length >= 3) await put(`/properties/${data.property_id}/parcel`, { ring });
+    invalidateLookups();
+    toast({ tone: "success", title: "تمت إضافة الأصل", description: ring.length >= 3 ? "وحُفظت حدوده على الخريطة" : point ? "وحُدد موقعه على الخريطة" : "يمكنك تحديد موقعه لاحقًا", reference: data.property_code });
+    router.push(`/dashboard/properties/${data.property_id}`);
+  }, (x) => ({ waqf_id: !x.waqf_id ? "اختر الوقف التابع له" : undefined, property_name: x.property_name.trim().length < 2 ? "اسم الأصل مطلوب" : undefined, property_type: !x.property_type ? "اختر نوع الأصل" : undefined }));
+
+  return (
+    <>
+      <PageHeader eyebrow="الأصول ← إضافة" title="إضافة أصل وقفي" description="سجّل بيانات الأصل ثم حدد موقعه أو ارسم حدوده على الخريطة لإتمام الحصر." />
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+        <div className="grid grid-2" style={{ alignItems: "start" }}>
+          <Card title="بيانات الأصل">
+            {form.formError && <div className="mb-4"><Alert tone="danger">{form.formError}</Alert></div>}
+            <PropertyFields form={form} lookups={lookups} />
+          </Card>
+          <Card title="الموقع والحدود" description="اختياري — يمكن إكماله لاحقًا من الميدان" actions={<Tabs value={mode} onChange={setMode} items={[{ value: "point", label: "نقطة" }, { value: "polygon", label: "حدود" }]} />}>
+            {mode === "point" ? <WaqfMap height={420} pick={{ value: point, onChange: setPoint }} /> : <WaqfMap height={420} draw={{ initial: ring, onChange: setRing }} />}
+            <div className="row-between small mt-3">
+              <span className="muted">{mode === "point" ? (point ? <>الإحداثيات: <span className="mono">{point[0].toFixed(5)}, {point[1].toFixed(5)}</span></> : "انقر على الخريطة لتحديد الموقع") : ring.length ? `${ring.length} نقاط مرسومة` : "انقر لرسم رؤوس الحدود بالترتيب"}</span>
+              {mode === "polygon" && ring.length >= 3 && <span className="gold semibold">المساحة تُحسب عند الحفظ</span>}
+            </div>
+          </Card>
+        </div>
+        <div className="sticky-actions">
+          <Button variant="ghost" onClick={() => router.back()}>إلغاء</Button>
+          <Button type="submit" variant="primary" size="lg" icon="check" loading={form.submitting}>حفظ الأصل</Button>
+        </div>
+      </form>
+    </>
+  );
 }
+
+export default function NewPropertyPage() { return <Suspense><NewProperty /></Suspense>; }

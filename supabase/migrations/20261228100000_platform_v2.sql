@@ -67,7 +67,7 @@ create table if not exists public.encroachments (
   title varchar(180) not null,
   description text not null,
   severity varchar(10) not null default 'medium' check (severity in ('low', 'medium', 'high')),
-  status varchar(20) not null default 'open' check (status in ('open', 'in_progress', 'resolved')),
+  status varchar(20) not null default 'open' check (status in ('open', 'under_followup', 'resolved')),
   latitude numeric(10, 7),
   longitude numeric(10, 7),
   notes text,
@@ -79,7 +79,8 @@ create table if not exists public.encroachments (
 alter table public.documents
   add column if not exists title varchar(200),
   add column if not exists doc_date date,
-  add column if not exists notes text;
+  add column if not exists notes text,
+  add column if not exists archive_reason text;
 update public.documents set title = original_filename where title is null;
 
 -- ===== الشروط والمستفيدين =====

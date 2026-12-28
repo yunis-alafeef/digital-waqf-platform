@@ -66,6 +66,29 @@ documentsRouter.patch("/documents/:id", handle(async (request) => {
   return { data: after };
 }));
 
+documentsRouter.get("/documents/:id", handle(async (request) => {
+  requirePermission(request, "documents.view");
+  const document = await repo.get("documents", String(request.params.id));
+  if (!document) throw new HttpError(404, "NOT_FOUND", "الوثيقة غير موجودة");
+  const [waqfs, properties, users, logs] = await Promise.all([indexBy("waqfs"), indexBy("properties"), indexBy("users"), repo.list("audit_logs")]);
+  const { storage_path: _hidden, ...d } = document;
+  const history = logs.filter((l) => l.target_table === "documents" && l.record_id === String(d.document_id)).slice(-12).reverse().map((l) => ({ log_id: l.log_id, action_type: l.action_type, created_at: l.created_at, actor_name: name(users, l.user_id, "full_name") ?? (l.metadata as { actor_name?: string } | null)?.actor_name ?? null }));
+  return { data: { ...d, waqf_name: name(waqfs, d.waqf_id, "waqf_name"), property_name: name(properties, d.property_id, "property_name"), uploader_name: name(users, d.uploaded_by, "full_name"), history } };
+}));
+
+/** مراجعة الوثيقة: اعتماد أو طلب مراجعة. */
+documentsRouter.post("/documents/:id/review", handle(async (request) => {
+  const actor = requirePermission(request, "documents.archive");
+  const body = parse(z.object({ status: z.enum(["approved", "needs_review"]) }), request.body);
+  const before = await repo.get("documents", String(request.params.id));
+  if (!before) throw new HttpError(404, "NOT_FOUND", "الوثيقة غير موجودة");
+  if (before.archived_at) throw new HttpError(409, "ARCHIVED", "الوثيقة مؤرشفة؛ استعدها أولًا");
+  const after = await repo.update("documents", String(before.document_id), { status: body.status, updated_at: now() });
+  await audit(actor, "status_change", "documents", before.document_id, before, after, request.requestId);
+  const { storage_path: _hidden, ...safe } = after;
+  return { data: safe };
+}));
+
 documentsRouter.get("/documents/:id/file", handle(async (request, response) => {
   const actor = requirePermission(request, "documents.view");
   const document = await repo.get("documents", String(request.params.id));

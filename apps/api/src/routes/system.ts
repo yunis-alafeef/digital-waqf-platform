@@ -93,3 +93,23 @@ systemRouter.get("/audit/verify", handle(async (request) => {
   requirePermission(request, "audit.view");
   return { data: verifyChain(await repo.list("audit_logs")) };
 }));
+
+/** قوائم مختصرة لتعبئة حقول الاختيار في النماذج (بدون بيانات حساسة). */
+systemRouter.get("/lookups", handle(async (request) => {
+  const actor = requireAuth(request);
+  if (!actor.permissions.length) throw new HttpError(403, "FORBIDDEN", "لا تملك صلاحية");
+  const [waqfs, properties, tenants, beneficiaries, conditions, users, waqifs, invoices] = await Promise.all([repo.list("waqfs"), repo.list("properties"), repo.list("tenants"), repo.list("beneficiaries"), repo.list("waqif_conditions"), repo.list("users"), repo.list("waqifs"), balances()]);
+  const contracts = await indexBy("lease_contracts");
+  const tenantIdx = new Map(tenants.map((t) => [String(t.tenant_id), t]));
+  return {
+    waqfs: waqfs.filter((w) => !w.archived_at).map((w) => ({ value: w.waqf_id, label: w.waqf_name, status: w.status })),
+    properties: properties.filter((p) => !p.archived_at).map((p) => ({ value: p.property_id, label: `${String(p.property_name)} — ${String(p.property_code)}`, waqf_id: p.waqf_id, type: p.property_type, status: p.status })),
+    tenants: tenants.map((t) => ({ value: t.tenant_id, label: t.full_name, phone: t.phone })),
+    beneficiaries: beneficiaries.filter((b) => b.is_active !== false).map((b) => ({ value: b.beneficiary_id, label: b.full_name, category: b.category })),
+    conditions: conditions.map((c) => ({ value: c.condition_id, label: `${String(c.condition_title)} (${String(c.channel ?? "")})`, waqf_id: c.waqf_id })),
+    nazirs: users.filter((u) => u.role === "nazir" && u.is_active).map((u) => ({ value: u.user_id, label: u.full_name })),
+    staff: users.filter((u) => !["tenant", "beneficiary"].includes(String(u.role)) && u.is_active).map((u) => ({ value: u.user_id, label: u.full_name })),
+    waqifs: waqifs.map((w) => ({ value: w.waqif_id, label: w.full_name })),
+    open_invoices: invoices.filter((i) => i.status !== "paid").map((i) => { const c = contracts.get(String(i.contract_id)); return { value: i.invoice_id, label: `${i.invoice_number} — ${String(tenantIdx.get(String(c?.tenant_id))?.full_name ?? "")}`, remaining: i.remaining, due_date: i.due_date, status: i.status, contract_id: i.contract_id, tenant_name: tenantIdx.get(String(c?.tenant_id))?.full_name ?? null }; }).sort((a, b) => a.due_date.localeCompare(b.due_date)),
+  };
+}));

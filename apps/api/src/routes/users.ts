@@ -12,7 +12,7 @@ export const usersRouter = Router();
 
 const view = (u: Record<string, unknown>) => ({ user_id: u.user_id, full_name: u.full_name, phone: u.phone, email: u.email, national_id: u.national_id, role: u.role, role_label: roleLabels[u.role as Role], is_active: u.is_active, custom_permissions: u.custom_permissions, permissions: effectivePermissions(u.role as Role, u.custom_permissions as string[] | null), created_at: u.created_at, updated_at: u.updated_at });
 
-usersRouter.get("/permissions", handle(async (request) => {
+usersRouter.get(["/permissions", "/users/permissions"], handle(async (request) => {
   requirePermission(request, "users.manage");
   return { catalog: permissionCatalog, roles: roles.map((role) => ({ role, label: roleLabels[role], permissions: rolePermissions[role] })) };
 }));

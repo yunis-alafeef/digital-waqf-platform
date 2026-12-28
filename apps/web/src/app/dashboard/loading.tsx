@@ -1,1 +1,0 @@
-export default function DashboardLoading() { return <div className="dashboard-loading" aria-label="جار تحميل لوحة التحكم"><div className="loading-line wide" /><div className="loading-cards"><span /><span /><span /><span /></div><div className="loading-panels"><span /><span /></div></div>; }

@@ -10,3 +10,4 @@ uploads/
 *.tsbuildinfo
 supabase/.temp/
 apps/api/.env
+apps/api/.data/

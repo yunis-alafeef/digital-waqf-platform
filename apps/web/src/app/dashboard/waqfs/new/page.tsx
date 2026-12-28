@@ -1,27 +1,67 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api";
-import { FormActions, FormField, FormSection, PageHeader } from "@/components/workspace-ui";
+import { useState } from "react";
+import { WaqifModal } from "@/components/forms/waqif-modal";
+import { WaqfBasicFields, WaqfTypeChoice, emptyWaqf, waqfPayload, type WaqfValues } from "@/components/forms/waqf-fields";
+import { Icon } from "@/components/icons";
+import { useOverlay } from "@/components/overlay";
+import { Alert, Button, Card, PageHeader } from "@/components/ui";
+import { post } from "@/lib/api";
+import { useForm } from "@/lib/hooks";
+import { invalidateLookups, useLookups } from "@/lib/lookups";
+import { waqfTypes } from "@/lib/labels";
 
 export default function NewWaqfPage() {
   const router = useRouter();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(""); setSaving(true);
-    const form = new FormData(event.currentTarget);
-    const label = String(form.get("waqf_type") ?? "");
-    const waqfType = label === "ذري" ? "family" : label === "مشترك" ? "joint" : "charitable";
-    try { const result = await apiFetch<{ data: { waqf_id: number } }>("/api/v1/waqfs", { method: "POST", body: JSON.stringify({ waqf_name: form.get("waqf_name"), waqf_type: waqfType, deed_number: form.get("deed_number") }) }); setSuccess(`تم حفظ الوقف بنجاح. رقم السجل: WQ-${String(result.data.waqf_id).padStart(5, "0")}`); }
-    catch { setError("تعذر الحفظ حاليًا. تحقق من اتصال الخادم ثم حاول مرة أخرى."); }
-    finally { setSaving(false); }
-  }
-  return <><PageHeader eyebrow="إدارة الأوقاف / وقف جديد" title="تسجيل وقف جديد" description="أدخل البيانات الأساسية للوقف والوثيقة المرجعية. سيبقى السجل في حالة مراجعة حتى اكتمال الاعتماد." /><form className="form-page" onSubmit={submit}>
-    <FormSection title="البيانات الأساسية" description="البيانات التي ستظهر في سجل الوقف والتقارير الرسمية."><div className="form-grid"><FormField label="اسم الوقف"><input name="waqf_name" required placeholder="مثال: وقف النور التعليمي" /></FormField><FormField label="نوع الوقف"><select name="waqf_type" required defaultValue=""><option value="" disabled>اختر نوع الوقف</option><option>خيري</option><option>ذري</option><option>مشترك</option></select></FormField><FormField label="رقم الصك أو الحجة"><input name="deed_number" required placeholder="مثال: 142 / 1445" /></FormField><FormField label="تاريخ إنشاء الوقف"><input name="established_at" type="date" /></FormField></div></FormSection>
-    <FormSection title="بيانات الواقف والناظر" description="اربط الوقف بالمسؤول عنه لتسهيل المتابعة والصلاحيات لاحقًا."><div className="form-grid"><FormField label="اسم الواقف"><input name="waqif_name" placeholder="الاسم الكامل للواقف" /></FormField><FormField label="رقم الهوية"><input name="waqif_id_number" placeholder="رقم الهوية أو المرجع" /></FormField><FormField label="الناظر أو الوكيل"><select name="nazir" defaultValue=""><option value="">اختر الناظر المسؤول</option><option>عبدالله القحطاني</option><option>محمد الحكيمي</option><option>إدارة الأوقاف</option></select></FormField><FormField label="ملاحظات"><input name="notes" placeholder="ملاحظات إدارية مختصرة" /></FormField></div></FormSection>
-    {success && <div className="form-success" role="status">✓ {success}<button type="button" onClick={() => router.push("/dashboard/waqfs")}>العودة إلى سجل الأوقاف</button></div>}{error && <div className="form-error" role="alert">{error}</div>}<FormActions submitting={saving} submit="حفظ الوقف للمراجعة" />
-  </form></>;
+  const { toast } = useOverlay();
+  const lookups = useLookups();
+  const [waqifOpen, setWaqifOpen] = useState(false);
+  const form = useForm<WaqfValues>(emptyWaqf);
+  const v = form.values;
+  const submit = () => form.submit(async (values) => {
+    const { data } = await post<{ data: { waqf_id: number; code: string } }>("/waqfs", waqfPayload(values));
+    invalidateLookups();
+    toast({ tone: "success", title: "تم تسجيل الوقف بنجاح", description: "أصبح الوقف قيد المراجعة؛ أضف أصوله ووثائقه الآن.", reference: data.code });
+    router.push(`/dashboard/waqfs/${data.waqf_id}`);
+  }, (x) => ({ waqf_name: x.waqf_name.trim().length < 3 ? "اسم الوقف مطلوب (3 أحرف على الأقل)" : undefined }));
+
+  return (
+    <>
+      <PageHeader eyebrow="الأوقاف ← إضافة" title="تسجيل وقف جديد" description="أدخل البيانات الأساسية كما وردت في وثيقة الوقف. يمكنك إضافة الأصول والوثائق والشروط بعد الحفظ." />
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+        <div className="grid grid-main">
+          <Card>
+            {form.formError && <div className="mb-4"><Alert tone="danger">{form.formError}</Alert></div>}
+            <div className="form-section">
+              <div className="form-section-title"><span>1</span>نوع الوقف</div>
+              <WaqfTypeChoice form={form} />
+            </div>
+            <div className="form-section">
+              <div className="form-section-title"><span>2</span>البيانات الأساسية والإدارة</div>
+              <WaqfBasicFields form={form} lookups={lookups} onAddWaqif={() => setWaqifOpen(true)} />
+            </div>
+          </Card>
+          <div className="stack" style={{ alignSelf: "start", position: "sticky", top: 84 }}>
+            <Card title="ملخص قبل الحفظ">
+              <div className="summary-box">
+                <div className="row-between"><span className="muted">الاسم</span><b className="truncate" style={{ maxWidth: 180 }}>{v.waqf_name || "—"}</b></div>
+                <div className="row-between"><span className="muted">النوع</span><b>{waqfTypes[v.waqf_type]}</b></div>
+                <div className="row-between"><span className="muted">الواقف</span><b>{lookups?.waqifs.find((w) => String(w.value) === v.waqif_id)?.label ?? "—"}</b></div>
+                <div className="row-between"><span className="muted">الناظر</span><b>{lookups?.nazirs.find((w) => String(w.value) === v.nazir_user_id)?.label ?? "الإدارة"}</b></div>
+                <div className="row-between"><span className="muted">المديرية</span><b>{v.district || "—"}</b></div>
+              </div>
+              <div className="mt-4"><Alert tone="gold" icon="info">يُسجَّل الوقف بحالة «قيد المراجعة» حتى يعتمده المختص، ويُحفظ الإجراء في سجل التدقيق.</Alert></div>
+              <div className="stack mt-4">
+                <Button type="submit" variant="primary" size="lg" block icon="check" loading={form.submitting}>حفظ الوقف</Button>
+                <Button variant="ghost" block onClick={() => router.back()}>إلغاء</Button>
+              </div>
+            </Card>
+            <Card><div className="row gap-3"><span className="icon-tile gold"><Icon name="sparkle" size={17} /></span><p className="small muted" style={{ margin: 0 }}>بعد الحفظ ستنتقل إلى ملف الوقف لإضافة الأصول ورفع الوثائق وتحديد شروط الواقف ومصارف الريع.</p></div></Card>
+          </div>
+        </div>
+      </form>
+      <WaqifModal open={waqifOpen} onClose={() => setWaqifOpen(false)} onSaved={(w) => form.set("waqif_id", String(w.waqif_id))} />
+    </>
+  );
 }
