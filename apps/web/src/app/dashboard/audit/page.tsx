@@ -1,3 +1,45 @@
-import { PageHeader, StatusBadge, TableToolbar } from "@/components/workspace-ui";
+"use client";
 
-export default function AuditPage() { return <><PageHeader eyebrow="الرقابة والمساءلة" title="سجل التدقيق" description="سجل زمني للعمليات المهمة داخل النظام، يوضح المستخدم المنفذ والكيان المتأثر والوقت والنتيجة." /><div className="audit-banner"><span className="audit-shield">✓</span><div><strong>سلامة السجل مفعّلة</strong><p>كل عملية إضافة أو تعديل أو اعتماد أو تسجيل دخول تُسجل مع رقم الطلب ومرجع الكيان.</p></div><StatusBadge tone="success">آخر فحص: سليم</StatusBadge></div><section className="panel table-panel"><div className="audit-filters"><TableToolbar placeholder="ابحث بالمستخدم أو الكيان أو رقم السجل..." /><div className="filter-tabs inside"><button className="active">كل العمليات</button><button>تسجيل دخول</button><button>تعديل بيانات</button><button>اعتماد وصرف</button></div></div><div className="table-scroll"><table><thead><tr><th>العملية</th><th>المنفذ</th><th>الكيان المتأثر</th><th>رقم المرجع</th><th>التاريخ والوقت</th><th>النتيجة</th></tr></thead><tbody><tr><td><strong>اعتماد عقد</strong><small>APPROVE</small></td><td>يونس العفيف</td><td>عقد إيجار</td><td><code>LC-2026-084</code></td><td>28 ديسمبر 2026، 08:42</td><td><StatusBadge tone="success">ناجحة</StatusBadge></td></tr><tr><td><strong>تعديل أصل وقفي</strong><small>UPDATE</small></td><td>سارة المقطري</td><td>الممتلكات</td><td><code>PR-00182</code></td><td>28 ديسمبر 2026، 08:19</td><td><StatusBadge tone="success">ناجحة</StatusBadge></td></tr><tr><td><strong>محاولة دخول</strong><small>LOGIN</small></td><td>مستخدم غير معروف</td><td>الحسابات</td><td><code>REQ-8F12</code></td><td>28 ديسمبر 2026، 07:55</td><td><StatusBadge tone="danger">مرفوضة</StatusBadge></td></tr></tbody></table></div></section></>; }
+import { useState } from "react";
+import { DataTable } from "@/components/data-table";
+import { Modal } from "@/components/overlay";
+import { Alert, Badge, Button, PageHeader } from "@/components/ui";
+import { date } from "@/lib/format";
+import { useQuery } from "@/lib/hooks";
+
+type Log = { log_id: number; user_id?: string | null; actor_name: string; action_type: string; target_table: string; record_id?: string | null; old_value?: unknown; new_value?: unknown; created_at: string; request_id?: string | null; entry_hash?: string };
+const actions: Record<string, string> = { create: "إنشاء", update: "تعديل", archive: "أرشفة", restore: "استعادة", activate: "اعتماد", renew: "تجديد", terminate: "إنهاء", issue_receipt: "سند قبض", approve: "اعتماد", pay: "صرف", status_change: "تغيير حالة", add_note: "ملاحظة", register: "تسجيل حساب", login: "دخول", suspend: "تعليق", reactivate: "تفعيل", review: "مراجعة", upload: "رفع", update_profile: "تحديث الملف", dispatch_alerts: "إرسال تنبيهات", compute: "احتساب", survey: "مسح ميداني" };
+const tables: Record<string, string> = { waqfs: "الأوقاف", waqifs: "الواقفون", properties: "الأصول", gis_parcels: "الحدود", documents: "الوثائق", lease_contracts: "العقود", tenants: "المستأجرون", payments: "سندات القبض", financial_transactions: "المعاملات", beneficiaries: "المستفيدون", waqif_conditions: "الشروط", waqf_beneficiaries: "الاستحقاقات", distribution_runs: "التوزيع", disbursements: "الصرف", service_requests: "الطلبات", users: "الحسابات", encroachments: "التعديات" };
+
+export default function AuditPage() {
+  const [table, setTable] = useState("");
+  const [view, setView] = useState<Log | null>(null);
+  const { data, loading, error, refetch } = useQuery<{ data: Log[] }>(`/audit${table ? `?table=${table}` : ""}`);
+  const verify = useQuery<{ data: { valid: boolean; broken_at: number | null; checked: number } }>("/audit/verify");
+  const v = verify.data?.data;
+  return (
+    <>
+      <PageHeader eyebrow="الإدارة" title="سجل التدقيق" description="كل عملية إنشاء أو تعديل أو اعتماد مسجلة بالقيم قبل وبعد، في سلسلة مترابطة بالبصمات تكشف أي عبث بالسجل." actions={<Button icon="shield" loading={verify.loading} onClick={verify.refetch}>التحقق من السلامة</Button>} />
+      {v && <div className="mb-4"><Alert tone={v.valid ? "success" : "danger"} title={v.valid ? "سلسلة السجل سليمة" : "تم اكتشاف خلل في السلسلة"}>{v.valid ? `تم التحقق من ${v.checked} قيدًا دون أي تعديل خارج النظام.` : `أول قيد مختل: #${v.broken_at}`}</Alert></div>}
+      <DataTable rows={data?.data} loading={loading} error={error} onRetry={refetch} rowKey={(r) => r.log_id} exportName="سجل-التدقيق" pageSize={25}
+        filters={<select className="select" value={table} onChange={(e) => setTable(e.target.value)} aria-label="الجدول"><option value="">كل السجلات</option>{Object.entries(tables).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+        onRowClick={setView}
+        mobileTitle={(r) => `${actions[r.action_type] ?? r.action_type} — ${tables[r.target_table] ?? r.target_table}`} mobileBadge={(r) => <span className="xs muted">{date(r.created_at, true)}</span>}
+        empty={{ icon: "history", title: "لا توجد قيود" }}
+        columns={[
+          { key: "log_id", label: "#", render: (r) => <span className="mono xs">{r.log_id}</span> },
+          { key: "created_at", label: "الوقت", value: (r) => date(r.created_at, true) },
+          { key: "actor_name", label: "المستخدم", render: (r) => <b>{r.actor_name}</b> },
+          { key: "action_type", label: "العملية", value: (r) => actions[r.action_type] ?? r.action_type, render: (r) => <Badge tone={["archive", "terminate", "suspend"].includes(r.action_type) ? "danger" : ["create", "activate", "approve"].includes(r.action_type) ? "success" : "neutral"}>{actions[r.action_type] ?? r.action_type}</Badge> },
+          { key: "target_table", label: "السجل", value: (r) => `${tables[r.target_table] ?? r.target_table} ${r.record_id ?? ""}`, render: (r) => <span className="small">{tables[r.target_table] ?? r.target_table} <span className="mono xs muted">#{r.record_id ?? "—"}</span></span> },
+        ]} />
+      {view && <Modal open onClose={() => setView(null)} size="lg" title={`قيد #${view.log_id} — ${actions[view.action_type] ?? view.action_type}`} description={`${view.actor_name} · ${date(view.created_at, true)}`} icon="history">
+        <div className="grid grid-2" style={{ gap: 12 }}>
+          <div><div className="small muted mb-2">قبل</div><pre className="json-box">{view.old_value ? JSON.stringify(view.old_value, null, 2) : "—"}</pre></div>
+          <div><div className="small muted mb-2">بعد</div><pre className="json-box">{view.new_value ? JSON.stringify(view.new_value, null, 2) : "—"}</pre></div>
+        </div>
+        {view.entry_hash && <div className="xs muted mt-3">البصمة: <span className="mono">{view.entry_hash}</span></div>}
+      </Modal>}
+    </>
+  );
+}

@@ -1,4 +1,40 @@
-import { PageHeader, SectionTitle, StatusBadge, TableToolbar } from "@/components/workspace-ui";
+"use client";
 
-export default function RequestsPage() { return <><PageHeader eyebrow="الخدمات الإلكترونية" title="الطلبات والبلاغات" description="تابع الطلبات الواردة من المستأجرين والمستفيدين، ووجّهها للموظف المختص مع سجل واضح لكل تحديث." action="تقديم طلب جديد" href="#" /><div className="request-board"><div className="request-column"><div className="column-heading"><span className="column-dot blue" /><strong>جديدة</strong><b>4</b></div><RequestCard code="REQ-1048" title="طلب استئجار محل تجاري" owner="عبدالرحمن صالح" time="منذ ساعة" tone="blue" /></div><div className="request-column"><div className="column-heading"><span className="column-dot gold" /><strong>قيد المراجعة</strong><b>6</b></div><RequestCard code="REQ-1042" title="إثبات استحقاق مستفيد" owner="فاطمة الحكيمي" time="منذ 3 ساعات" tone="gold" /><RequestCard code="REQ-1039" title="بلاغ تعدٍّ على أرض" owner="وكيل وقف السلام" time="أمس" tone="orange" /></div><div className="request-column"><div className="column-heading"><span className="column-dot green" /><strong>مكتملة اليوم</strong><b>8</b></div><RequestCard code="REQ-1036" title="تجديد عقد إيجار" owner="مؤسسة الأفق" time="اليوم، 10:20" tone="green" /><RequestCard code="REQ-1031" title="طلب صيانة مبنى" owner="مدرسة الرحمة" time="اليوم، 09:42" tone="green" /></div></div><section className="panel table-panel"><SectionTitle title="كل الطلبات" /><TableToolbar placeholder="ابحث برقم الطلب أو مقدم الطلب..." /><div className="table-scroll"><table><thead><tr><th>الطلب</th><th>نوع الخدمة</th><th>مقدم الطلب</th><th>الموظف المكلف</th><th>تاريخ التقديم</th><th>الحالة</th></tr></thead><tbody><tr><td><strong>REQ-1048</strong><small>طلب استئجار محل</small></td><td>استئجار</td><td>عبدالرحمن صالح</td><td>لم يحدد بعد</td><td>28 ديسمبر 2026</td><td><StatusBadge tone="blue">جديد</StatusBadge></td></tr><tr><td><strong>REQ-1042</strong><small>إثبات استحقاق</small></td><td>استحقاق</td><td>فاطمة الحكيمي</td><td>سارة المقطري</td><td>28 ديسمبر 2026</td><td><StatusBadge tone="warning">قيد المراجعة</StatusBadge></td></tr></tbody></table></div></section></>; }
-function RequestCard({ code, title, owner, time, tone }: { code: string; title: string; owner: string; time: string; tone: string }) { return <article className="request-card"><div><small>{code}</small><span className={`priority-dot ${tone}`} /></div><strong>{title}</strong><p>{owner}</p><footer><span>{time}</span><span className="avatar tiny">{owner.charAt(0)}</span></footer></article>; }
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { DataTable } from "@/components/data-table";
+import { Badge, ButtonLink, PageHeader, StatusBadge, Tabs } from "@/components/ui";
+import { relative } from "@/lib/format";
+import { useQuery } from "@/lib/hooks";
+import { requestStatus, requestTypes } from "@/lib/labels";
+
+export type Req = { request_id: number; reference_number: string; request_type: string; subject: string; description: string; requester_name: string; requester_phone: string; request_status: string; submitted_at: string; updated_at: string; property_id?: number | null; property_name?: string | null; handler_name?: string | null; attachments_count?: number; requester_user_id?: string | null };
+
+export default function RequestsInbox() {
+  const router = useRouter();
+  const [status, setStatus] = useState("");
+  const [type, setType] = useState("");
+  const { data, loading, error, refetch } = useQuery<{ data: Req[] }>("/requests");
+  const all = data?.data ?? [];
+  const rows = all.filter((r) => (!status || r.request_status === status) && (!type || r.request_type === type));
+  const count = (s: string) => all.filter((r) => r.request_status === s).length;
+  return (
+    <>
+      <PageHeader eyebrow="الخدمات الإلكترونية" title="صندوق الطلبات" description="طلبات المواطنين والمستأجرين من البوابة، ومتابعة معالجتها حتى الإغلاق." actions={<ButtonLink href="/dashboard/requests/new" variant="primary" icon="plus">تسجيل طلب حضوري</ButtonLink>} />
+      <DataTable rows={rows} loading={loading} error={error} onRetry={refetch} rowKey={(r) => r.request_id} exportName="الطلبات"
+        filters={<><Tabs value={status} onChange={setStatus} items={[{ value: "", label: `الكل (${all.length})` }, { value: "new", label: `جديد (${count("new")})` }, { value: "in_review", label: `قيد المراجعة (${count("in_review")})` }, { value: "accepted", label: "مقبول" }, { value: "completed", label: "مكتمل" }, { value: "rejected", label: "مرفوض" }]} />
+          <select className="select" value={type} onChange={(e) => setType(e.target.value)} aria-label="نوع الطلب"><option value="">كل الأنواع</option>{Object.entries(requestTypes).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></>}
+        onRowClick={(r) => router.push(`/dashboard/requests/${r.request_id}`)}
+        mobileTitle={(r) => r.subject} mobileBadge={(r) => <StatusBadge map={requestStatus} value={r.request_status} />}
+        empty={{ icon: "inbox", title: "لا توجد طلبات", description: "ستظهر هنا الطلبات المقدمة من البوابة." }}
+        columns={[
+          { key: "reference_number", label: "المرجع", render: (r) => <span className="mono small">{r.reference_number}</span> },
+          { key: "subject", label: "الطلب", render: (r) => <div><b>{r.subject}</b><div className="xs muted">{requestTypes[r.request_type]}{r.property_name ? ` · ${r.property_name}` : ""}{r.attachments_count ? ` · ${r.attachments_count} مرفق` : ""}</div></div> },
+          { key: "requester_name", label: "مقدم الطلب", render: (r) => <div>{r.requester_name}<div className="xs muted mono">{r.requester_phone}</div></div> },
+          { key: "submitted_at", label: "التقديم", sortable: true, value: (r) => r.submitted_at, render: (r) => <span className="small">{relative(r.submitted_at)}</span> },
+          { key: "handler_name", label: "المعالج", hideOnMobile: true, value: (r) => r.handler_name ?? "—" },
+          { key: "request_status", label: "الحالة", value: (r) => requestStatus[r.request_status]?.label, render: (r) => <span className="row gap-2"><StatusBadge map={requestStatus} value={r.request_status} />{r.requester_user_id && <Badge plain tone="info">بوابة</Badge>}</span> },
+        ]} />
+    </>
+  );
+}
