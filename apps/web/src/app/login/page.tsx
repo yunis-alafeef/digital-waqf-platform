@@ -30,6 +30,18 @@ function LoginForm() {
   useEffect(() => { get<{ demo: boolean }>("/meta").then((m) => setDemo(m.demo)).catch(() => null); }, []);
   useEffect(() => { if (user) router.replace(user.is_staff ? params.get("next") ?? "/dashboard" : "/portal/me"); }, [user, router, params]);
 
+  const [quick, setQuick] = useState(false);
+  const enterAsAdmin = async () => {
+    setQuick(true);
+    try {
+      const { user: u } = await post<{ user: SessionUser }>("/auth/login", { phone: "777000001", password: "Waqf@2026" });
+      setUser(u);
+      router.replace("/dashboard");
+    } catch {
+      setQuick(false);
+    }
+  };
+
   const submit = () => form.submit(async (v) => {
     const { user: u } = await post<{ user: SessionUser }>("/auth/login", v);
     setUser(u);
@@ -51,6 +63,13 @@ function LoginForm() {
         </div>
         <Button type="submit" variant="primary" size="lg" block loading={form.submitting} icon="arrowLeft">دخول</Button>
       </form>
+      {demo && (
+        <div className="stack mt-4">
+          <div className="divider-label small muted center">أو</div>
+          <Button type="button" variant="gold" size="lg" block loading={quick} icon="dashboard" onClick={() => void enterAsAdmin()}>دخول مباشر إلى لوحة التحكم كمدير</Button>
+          <p className="center small subtle">وضع العرض التجريبي — بيانات تجريبية دون قاعدة بيانات</p>
+        </div>
+      )}
       <p className="center small muted mt-4">ليس لديك حساب؟ <Link href="/register" className="gold semibold">أنشئ حساب مستأجر أو مستفيد</Link></p>
       <p className="center small muted mt-2"><Link href="/portal/inquiry" className="semibold">استعلام سريع بدون حساب ←</Link></p>
       {demo && (

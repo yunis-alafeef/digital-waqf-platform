@@ -762,3 +762,12 @@ button.chip.active { background: var(--navy-900); border-color: var(--navy-900);
 .step-num { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--navy-900); color: var(--gold-400); font-weight: 700; font-size: .8rem; }
 @media (max-width: 760px) { .hide-mobile { display: none !important; } }
 .dropzone[data-invalid="true"] { border-color: var(--danger); background: #fff6f5; }
+
+/* فاصل «أو» في صفحة الدخول */
+.divider-label { display: flex; align-items: center; gap: 12px; }
+.divider-label::before, .divider-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* عناصر الشبكة لا تتجاوز أعمدتها (منع التمرير الأفقي في لوحة التحكم) */
+.grid > *, .list > * { min-width: 0; }
+.list-item > :not(.grow) { flex-shrink: 0; }
+.list-item .grow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
